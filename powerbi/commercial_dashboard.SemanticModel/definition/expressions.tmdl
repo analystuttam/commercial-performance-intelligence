@@ -1,0 +1,5 @@
+/// Folder that holds the CSVs exported by src/cleaning.py. Must end with a backslash.
+expression DataFolder = "C:\\commercial-performance-intelligence\\data\\processed\\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: fc9e7098-fc75-51b4-97d4-7f0a17b52b32
+
+	annotation PBI_ResultType = Text

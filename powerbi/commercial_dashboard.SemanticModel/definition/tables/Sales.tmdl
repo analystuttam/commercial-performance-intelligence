@@ -1,0 +1,401 @@
+/// Fact table. Grain: one invoice line (sale or return). Source: data/processed/fact_sales.csv
+table Sales
+	lineageTag: 6f32b7b1-47cd-5ab0-8548-6439ca21ab95
+
+	/// Value of product sale lines before returns. Excludes postage, discounts and manual adjustments.
+	measure 'Gross Sales' = CALCULATE ( SUM ( Sales[line_value] ), Sales[line_category] = "Product", Sales[txn_type] = "Sale" )
+		formatString: "£"#,0
+		displayFolder: 1 Revenue
+		lineageTag: cfd14865-cb2f-5479-bed4-98f163b02f5f
+
+	/// Value of product cancellations/returns, shown as a positive number. Booked in the month of the cancellation.
+	measure 'Returns Value' = -CALCULATE ( SUM ( Sales[line_value] ), Sales[line_category] = "Product", Sales[txn_type] = "Return" )
+		formatString: "£"#,0
+		displayFolder: 1 Revenue
+		lineageTag: e46da6de-f9b3-5377-b051-8830e69957dd
+
+	/// Headline revenue: product sales minus product returns. Revenue, not profit: the data has no costs.
+	measure 'Net Revenue' = [Gross Sales] - [Returns Value]
+		formatString: "£"#,0
+		displayFolder: 1 Revenue
+		lineageTag: f195f580-a5c2-523a-85ae-c0fddafb93ca
+
+	/// Returns value as a share of gross sales.
+	measure 'Return Rate %' = DIVIDE ( [Returns Value], [Gross Sales] )
+		formatString: 0.0%
+		displayFolder: 1 Revenue
+		lineageTag: 83dd303c-6fb5-5326-a184-85e348ed3ecf
+
+	/// Postage & carriage, discounts and manual adjustments. Reported for reconciliation, excluded from product KPIs.
+	measure 'Other Invoiced Lines' = CALCULATE ( SUM ( Sales[line_value] ), Sales[line_category] <> "Product" )
+		formatString: "£"#,0
+		displayFolder: 1 Revenue
+		lineageTag: 3bbdefac-09f7-521e-bdc1-7fd0a6932cb2
+
+	/// Net revenue plus other invoiced lines. Ties back to the clean fact table total.
+	measure 'Total Invoiced (Reconciliation)' = [Net Revenue] + [Other Invoiced Lines]
+		formatString: "£"#,0
+		displayFolder: 1 Revenue
+		lineageTag: aaf0d7d4-a484-54f6-b3ea-d6040a100ecc
+
+	/// Units sold minus units returned.
+	measure 'Units Sold (Net)' = CALCULATE ( SUM ( Sales[quantity] ), Sales[line_category] = "Product" )
+		formatString: #,0
+		displayFolder: 2 Volume
+		lineageTag: a6b43ca4-1cd8-513a-889d-215317a7378f
+
+	/// Units on product sale lines.
+	measure 'Gross Units' = CALCULATE ( SUM ( Sales[quantity] ), Sales[line_category] = "Product", Sales[txn_type] = "Sale" )
+		formatString: #,0
+		displayFolder: 2 Volume
+		lineageTag: f61aac67-f1ef-5146-87ca-6fd03dc2b659
+
+	/// Distinct sales invoices containing at least one product line. Cancellation invoices are not orders.
+	measure Orders = CALCULATE ( DISTINCTCOUNT ( Sales[invoice_no] ), Sales[line_category] = "Product", Sales[txn_type] = "Sale" )
+		formatString: #,0
+		displayFolder: 2 Volume
+		lineageTag: 20f07396-fdf4-579b-ba2e-fb5f95feffe9
+
+	/// Gross sales per order. Gross is used because returns are not linked to the order they reverse.
+	measure 'Average Order Value' = DIVIDE ( [Gross Sales], [Orders] )
+		formatString: "£"#,0.00
+		displayFolder: 2 Volume
+		lineageTag: 1553a48f-af6e-5bcf-9130-d454732260d3
+
+	/// Gross sales per unit. Moves with both price and product mix.
+	measure 'Average Selling Price' = DIVIDE ( [Gross Sales], [Gross Units] )
+		formatString: "£"#,0.00
+		displayFolder: 2 Volume
+		lineageTag: 5ca6cdf3-6d33-50e4-b77c-6624f543d850
+
+	/// Distinct products with at least one sale.
+	measure 'Active SKUs' = CALCULATE ( DISTINCTCOUNT ( Sales[stock_code] ), Sales[line_category] = "Product", Sales[txn_type] = "Sale" )
+		formatString: #,0
+		displayFolder: 2 Volume
+		lineageTag: 7fd368dc-b189-5c25-8e17-00b3bdc45cc4
+
+	/// Identified customers with at least one product sale. Lines with no Customer ID are never counted as customers.
+	measure 'Active Customers' = CALCULATE ( DISTINCTCOUNT ( Sales[customer_id] ), Sales[line_category] = "Product", Sales[txn_type] = "Sale", Sales[is_identified_customer] = TRUE () )
+		formatString: #,0
+		displayFolder: 3 Customer
+		lineageTag: 853baa56-dacc-524d-bb16-e8271b75cd7d
+
+	/// Net revenue that can be attributed to an identified customer.
+	measure 'Identified Net Revenue' = CALCULATE ( [Net Revenue], Sales[is_identified_customer] = TRUE () )
+		formatString: "£"#,0
+		displayFolder: 3 Customer
+		lineageTag: 4b5aaf82-e28d-5943-b371-b9c7b4808823
+
+	/// Identified net revenue per active customer. Numerator and denominator both exclude unidentified lines.
+	measure 'Revenue per Customer' = DIVIDE ( [Identified Net Revenue], [Active Customers] )
+		formatString: "£"#,0
+		displayFolder: 3 Customer
+		lineageTag: 120245bd-26a7-58a5-9ea3-d8b2e0aec4f4
+
+	/// Average number of orders per active identified customer.
+	measure 'Orders per Customer' = DIVIDE ( CALCULATE ( [Orders], Sales[is_identified_customer] = TRUE () ), [Active Customers] )
+		formatString: #,0.00
+		displayFolder: 3 Customer
+		lineageTag: e78f0c3c-7c8c-54f9-a996-6d04d6e5fc7e
+
+	/// Share of net revenue with no Customer ID. A coverage KPI: customer insights describe only the rest.
+	measure 'Unidentified Revenue %' = DIVIDE ( [Net Revenue] - [Identified Net Revenue], [Net Revenue] )
+		formatString: 0.0%
+		displayFolder: 3 Customer
+		lineageTag: 549a0e5e-6b54-54f8-8306-3685249ee42e
+
+	/// Active customers with two or more orders in the selected period.
+	measure 'Repeat Customers' =
+			VAR CustomerOrders =
+			    CALCULATETABLE (
+			        ADDCOLUMNS (
+			            VALUES ( Sales[customer_id] ),
+			            "@Orders", CALCULATE ( DISTINCTCOUNT ( Sales[invoice_no] ) )
+			        ),
+			        Sales[line_category] = "Product",
+			        Sales[txn_type] = "Sale",
+			        Sales[is_identified_customer] = TRUE ()
+			    )
+			RETURN
+			    COUNTROWS ( FILTER ( CustomerOrders, [@Orders] >= 2 ) )
+		formatString: #,0
+		displayFolder: 3 Customer
+		lineageTag: b357c9bd-24dd-508d-9800-71d9dfbde188
+
+	/// Share of active customers who ordered at least twice in the selected period.
+	measure 'Repeat Customer Rate %' = DIVIDE ( [Repeat Customers], [Active Customers] )
+		formatString: 0.0%
+		displayFolder: 3 Customer
+		lineageTag: 49ef11dc-e799-5cfa-abac-3c31c53b7b39
+
+	/// Active customers whose first purchase in the data falls in the selected period. Dec 2009 includes existing customers seen for the first time.
+	measure 'New Customers' =
+			VAR PeriodStart = MIN ( 'Calendar'[Date] )
+			VAR PeriodEnd = MAX ( 'Calendar'[Date] )
+			VAR ActiveIds =
+			    CALCULATETABLE ( VALUES ( Sales[customer_id] ), Sales[line_category] = "Product", Sales[txn_type] = "Sale", Sales[is_identified_customer] = TRUE () )
+			RETURN
+			    COUNTROWS (
+			        FILTER (
+			            ActiveIds,
+			            VAR FirstPurchase =
+			                LOOKUPVALUE ( Customer[first_purchase_date], Customer[customer_id], Sales[customer_id] )
+			            RETURN FirstPurchase >= PeriodStart && FirstPurchase <= PeriodEnd
+			        )
+			    ) + 0
+		formatString: #,0
+		displayFolder: 3 Customer
+		lineageTag: 681dd41d-4da7-5097-a792-898a00e82613
+
+	/// Active customers who had bought before the selected period.
+	measure 'Returning Customers' = [Active Customers] - [New Customers]
+		formatString: #,0
+		displayFolder: 3 Customer
+		lineageTag: f3984049-b7c5-57cd-b1fe-e22579f1a8ea
+
+	/// Share of identified net revenue from the 10 largest accounts in the current selection. Key-account risk.
+	measure 'Top 10 Customer Share %' =
+			VAR Top10 =
+			    TOPN ( 10, VALUES ( Customer[customer_id] ), [Identified Net Revenue], DESC )
+			RETURN
+			    DIVIDE ( SUMX ( Top10, [Identified Net Revenue] ), [Identified Net Revenue] )
+		formatString: 0.0%
+		displayFolder: 3 Customer
+		lineageTag: 18c4929e-7896-5264-a19a-c59c78d123cd
+
+	/// Number of identified customers in each segment (segments are as of 9 Dec 2011, not filtered by date).
+	measure 'Customer Count (Segment)' = CALCULATE ( COUNTROWS ( Customer ), Customer[is_identified] = TRUE () )
+		formatString: #,0
+		displayFolder: 3 Customer
+		lineageTag: fd849037-9c4c-5315-b68f-e60b441a1f01
+
+	/// Net revenue for the same dates one year earlier, limited to dates that have data (like-for-like December).
+	measure 'Net Revenue LY' =
+			VAR LastDataDate = CALCULATE ( MAX ( Sales[invoice_date] ), REMOVEFILTERS () )
+			VAR DatesWithData = FILTER ( VALUES ( 'Calendar'[Date] ), 'Calendar'[Date] <= LastDataDate )
+			RETURN
+			    CALCULATE ( [Net Revenue], SAMEPERIODLASTYEAR ( DatesWithData ) )
+		formatString: "£"#,0
+		displayFolder: 4 Time Intelligence
+		lineageTag: 7f4286d4-6202-5eda-a779-7a5b2594b7e9
+
+	/// Year-over-year growth in net revenue, like-for-like.
+	measure 'Net Revenue YoY %' = IF ( NOT ISBLANK ( [Net Revenue LY] ), DIVIDE ( [Net Revenue] - [Net Revenue LY], [Net Revenue LY] ) )
+		formatString: 0.0%
+		displayFolder: 4 Time Intelligence
+		lineageTag: 39812b1b-b165-5650-ad82-9ce4de982d9b
+
+	/// Absolute change in net revenue versus last year.
+	measure 'Net Revenue YoY Change' = IF ( NOT ISBLANK ( [Net Revenue LY] ), [Net Revenue] - [Net Revenue LY] )
+		formatString: "£"#,0
+		displayFolder: 4 Time Intelligence
+		lineageTag: b098a3ae-7a05-54c5-9191-739429f649e3
+
+	/// Net revenue in the previous month.
+	measure 'Net Revenue PM' = CALCULATE ( [Net Revenue], DATEADD ( 'Calendar'[Date], -1, MONTH ) )
+		formatString: "£"#,0
+		displayFolder: 4 Time Intelligence
+		lineageTag: 452096cd-0cfd-5fe9-a619-35d376f95769
+
+	/// Month-on-month growth. Noisy because of seasonality; read YoY first.
+	measure 'Net Revenue MoM %' = DIVIDE ( [Net Revenue] - [Net Revenue PM], [Net Revenue PM] )
+		formatString: 0.0%
+		displayFolder: 4 Time Intelligence
+		lineageTag: db40a979-b4d5-5fea-ba71-410eebc838dd
+
+	/// Active customers in the same period last year.
+	measure 'Active Customers LY' = CALCULATE ( [Active Customers], SAMEPERIODLASTYEAR ( 'Calendar'[Date] ) )
+		formatString: #,0
+		displayFolder: 4 Time Intelligence
+		lineageTag: 77b8fbaf-eae4-5a2e-82a8-fa8eb8965558
+
+	/// Growth in active customers versus last year.
+	measure 'Active Customers YoY %' = IF ( NOT ISBLANK ( [Active Customers LY] ), DIVIDE ( [Active Customers] - [Active Customers LY], [Active Customers LY] ) )
+		formatString: 0.0%
+		displayFolder: 4 Time Intelligence
+		lineageTag: ac8097b8-fcdd-5ca7-bc25-15c3735e8691
+
+	/// Average order value in the same period last year.
+	measure 'Average Order Value LY' = CALCULATE ( [Average Order Value], SAMEPERIODLASTYEAR ( 'Calendar'[Date] ) )
+		formatString: "£"#,0.00
+		displayFolder: 4 Time Intelligence
+		lineageTag: e70c5054-58d3-5c6d-ab2e-ac0784e1da63
+
+	/// Change in average order value versus last year.
+	measure 'Average Order Value YoY %' = IF ( NOT ISBLANK ( [Average Order Value LY] ), DIVIDE ( [Average Order Value] - [Average Order Value LY], [Average Order Value LY] ) )
+		formatString: 0.0%
+		displayFolder: 4 Time Intelligence
+		lineageTag: f129f8ee-66ef-560e-96de-8c659469db01
+
+	/// Change in units sold versus last year.
+	measure 'Gross Units YoY %' = VAR LY = CALCULATE ( [Gross Units], SAMEPERIODLASTYEAR ( 'Calendar'[Date] ) ) RETURN IF ( NOT ISBLANK ( LY ), DIVIDE ( [Gross Units] - LY, LY ) )
+		formatString: 0.0%
+		displayFolder: 4 Time Intelligence
+		lineageTag: 09c26e9f-100c-517e-9016-091232f2bbc9
+
+	/// Change in average selling price versus last year (price and mix).
+	measure 'Average Selling Price YoY %' = VAR LY = CALCULATE ( [Average Selling Price], SAMEPERIODLASTYEAR ( 'Calendar'[Date] ) ) RETURN IF ( NOT ISBLANK ( LY ), DIVIDE ( [Average Selling Price] - LY, LY ) )
+		formatString: 0.0%
+		displayFolder: 4 Time Intelligence
+		lineageTag: bb749826-3bb0-56f6-9927-af540a563f6d
+
+	/// Product's share of net revenue within the current selection.
+	measure 'Product Contribution %' = DIVIDE ( [Net Revenue], CALCULATE ( [Net Revenue], ALLSELECTED ( Product ) ) )
+		formatString: 0.0%
+		displayFolder: 5 Contribution
+		lineageTag: 461a2ed4-bbfe-53f6-86a3-c4d70a8a86e8
+
+	/// Country's share of OUR net revenue within the current selection. Not market share.
+	measure 'Country Contribution %' = DIVIDE ( [Net Revenue], CALCULATE ( [Net Revenue], ALLSELECTED ( Country ) ) )
+		formatString: 0.0%
+		displayFolder: 5 Contribution
+		lineageTag: 449d6394-64c2-5cb0-a32d-9ccde68640fd
+
+	/// Share of net revenue from outside the UK.
+	measure 'International Revenue %' = DIVIDE ( CALCULATE ( [Net Revenue], Country[is_domestic] = FALSE () ), CALCULATE ( [Net Revenue], REMOVEFILTERS ( Country ) ) )
+		formatString: 0.0%
+		displayFolder: 5 Contribution
+		lineageTag: d5688545-1039-531b-8dce-39649e7e75b9
+
+	/// Share of net revenue from the top 20% of selling SKUs (Pareto check).
+	measure 'Top 20% SKU Revenue Share %' =
+			VAR SkuRevenue =
+			    FILTER (
+			        ADDCOLUMNS ( VALUES ( Product[stock_code] ), "@Rev", [Net Revenue] ),
+			        [@Rev] > 0
+			    )
+			VAR TopCount = INT ( COUNTROWS ( SkuRevenue ) * 0.2 )
+			RETURN
+			    DIVIDE ( SUMX ( TOPN ( TopCount, SkuRevenue, [@Rev], DESC ), [@Rev] ), [Net Revenue] )
+		formatString: 0.0%
+		displayFolder: 5 Contribution
+		lineageTag: 965f81e4-1f76-5ed4-bff5-7936908afd6a
+
+	/// Rank of a SKU by net revenue within the current selection.
+	measure 'Product Rank' = IF ( NOT ISBLANK ( [Net Revenue] ), RANKX ( ALLSELECTED ( Product[stock_code] ), [Net Revenue], , DESC, Dense ) )
+		formatString: 0
+		displayFolder: 5 Contribution
+		lineageTag: 740f538a-ec28-5e45-a536-1990b89a3c97
+
+	column sales_line_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 43dab511-900c-5ae1-b7cc-91fa41674df3
+		summarizeBy: none
+		sourceColumn: sales_line_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column invoice_no
+		dataType: string
+		lineageTag: 245ecd16-61ff-594b-960c-1416cbf6bfd6
+		summarizeBy: none
+		sourceColumn: invoice_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column invoice_date
+		dataType: dateTime
+		isHidden
+		formatString: dd mmm yyyy
+		lineageTag: 95628aea-6823-5c83-91b2-b940ca5b4b3a
+		summarizeBy: none
+		sourceColumn: invoice_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column stock_code
+		dataType: string
+		isHidden
+		lineageTag: ee4e7f88-cdd4-5975-8f20-2a44fe30966d
+		summarizeBy: none
+		sourceColumn: stock_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_id
+		dataType: string
+		isHidden
+		lineageTag: 57db6333-20d8-5b2a-8e92-fb2c9d76c5a7
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_identified_customer
+		dataType: boolean
+		lineageTag: d04b85b7-079f-5e64-86c6-886c5e28c0be
+		summarizeBy: none
+		sourceColumn: is_identified_customer
+
+		annotation SummarizationSetBy = Automatic
+
+	column country
+		dataType: string
+		isHidden
+		lineageTag: cd3d30ec-c059-5be1-b912-6ad7a5394daa
+		summarizeBy: none
+		sourceColumn: country
+
+		annotation SummarizationSetBy = Automatic
+
+	column txn_type
+		dataType: string
+		lineageTag: dd18eeeb-6522-5673-a623-8a1b61ef86d8
+		summarizeBy: none
+		sourceColumn: txn_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column line_category
+		dataType: string
+		lineageTag: 927eeb3c-8810-5030-901c-b6239c3e7797
+		summarizeBy: none
+		sourceColumn: line_category
+
+		annotation SummarizationSetBy = Automatic
+
+	column quantity
+		dataType: int64
+		formatString: #,0
+		lineageTag: 0d855741-28b8-583a-bd8b-f885bb6b0640
+		summarizeBy: none
+		sourceColumn: quantity
+
+		annotation SummarizationSetBy = Automatic
+
+	column unit_price
+		dataType: double
+		formatString: "£"#,0.00
+		lineageTag: c8b75117-47a8-5644-b441-9a63e62ead7b
+		summarizeBy: none
+		sourceColumn: unit_price
+
+		annotation SummarizationSetBy = Automatic
+
+	column line_value
+		dataType: decimal
+		formatString: "£"#,0.00
+		lineageTag: b5ebc816-a9ed-5a47-9b17-7f3c15e775da
+		summarizeBy: none
+		sourceColumn: line_value
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "fact_sales.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Removed = Table.RemoveColumns(Promoted, {"invoice_datetime", "source_sheet"}),
+				    Typed = Table.TransformColumnTypes(Removed, {
+				        {"sales_line_id", Int64.Type}, {"invoice_no", type text}, {"invoice_date", type date},
+				        {"stock_code", type text}, {"customer_id", type text}, {"is_identified_customer", type logical},
+				        {"country", type text}, {"txn_type", type text}, {"line_category", type text},
+				        {"quantity", Int64.Type}, {"unit_price", type number}, {"line_value", Currency.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

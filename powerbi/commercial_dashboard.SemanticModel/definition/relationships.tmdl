@@ -1,0 +1,15 @@
+relationship f40ab5da-3c66-5ad6-884d-579052041c52
+	fromColumn: Sales.invoice_date
+	toColumn: Calendar.Date
+
+relationship 31798f21-ae63-5229-93ea-2d72cb95382b
+	fromColumn: Sales.stock_code
+	toColumn: Product.stock_code
+
+relationship 24a5948c-6124-5b84-8f36-dab6e24122e6
+	fromColumn: Sales.customer_id
+	toColumn: Customer.customer_id
+
+relationship 598c7cb0-b415-506c-b4e5-17b24aeb4b4c
+	fromColumn: Sales.country
+	toColumn: Country.country

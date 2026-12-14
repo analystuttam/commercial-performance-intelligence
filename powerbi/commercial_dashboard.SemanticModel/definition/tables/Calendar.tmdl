@@ -1,0 +1,151 @@
+/// Date table (marked as date table). Fiscal year = December to November.
+table Calendar
+	dataCategory: Time
+	lineageTag: 9672e193-15ea-5319-9117-bc95bac86162
+
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: dd mmm yyyy
+		lineageTag: c8328f5b-81e6-592e-999f-2b51bf2cc89b
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 9ea85452-f35e-5d39-b25d-938ab8345ff6
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month No'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 70617264-afc2-587c-9445-43108939654f
+		summarizeBy: none
+		sourceColumn: Month No
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		dataType: string
+		lineageTag: 79a14982-a743-58d5-86fd-86774e6be985
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: 'Fiscal Month No'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month Start'
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 9714522a-9804-5748-a7fb-a2d2027cf3de
+		summarizeBy: none
+		sourceColumn: Month Start
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Year Month'
+		dataType: string
+		lineageTag: e842cae2-8f50-50b7-b8ed-8d79cb149c5e
+		summarizeBy: none
+		sourceColumn: Year Month
+		sortByColumn: 'Year Month Key'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Year Month Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c1eb29f2-9106-58a4-a1fc-a8be3708f1a2
+		summarizeBy: none
+		sourceColumn: Year Month Key
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Fiscal Year'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 981b096f-2b80-569d-a006-1bb802b93222
+		summarizeBy: none
+		sourceColumn: Fiscal Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Fiscal Year Label'
+		dataType: string
+		lineageTag: c5f0fafb-3733-5a54-ba92-569185239bac
+		summarizeBy: none
+		sourceColumn: Fiscal Year Label
+		sortByColumn: 'Fiscal Year'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Fiscal Month No'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 539edd7c-d259-5bb5-b8fb-732aac75d3dc
+		summarizeBy: none
+		sourceColumn: Fiscal Month No
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Fiscal Quarter'
+		dataType: string
+		lineageTag: 77f7fd57-0c12-5223-9ff2-9c1312b5481f
+		summarizeBy: none
+		sourceColumn: Fiscal Quarter
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Is Full Fiscal Year'
+		dataType: boolean
+		lineageTag: 9ff597eb-d6a7-514a-b163-cbf0071ff273
+		summarizeBy: none
+		sourceColumn: Is Full Fiscal Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Has Sales Data'
+		dataType: boolean
+		lineageTag: bb8bc65d-38f7-5f74-b657-6e01cb3a73a0
+		summarizeBy: none
+		sourceColumn: Has Sales Data
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Calendar = m
+		mode: import
+		source =
+				let
+				    StartDate = #date(2009, 12, 1),
+				    EndDate = #date(2011, 12, 31),
+				    LastDataDate = #date(2011, 12, 9),
+				    Dates = List.Dates(StartDate, Duration.Days(EndDate - StartDate) + 1, #duration(1, 0, 0, 0)),
+				    Base = Table.FromList(Dates, Splitter.SplitByNothing(), type table [Date = date]),
+				    AddYear = Table.AddColumn(Base, "Year", each Date.Year([Date]), Int64.Type),
+				    AddMonthNo = Table.AddColumn(AddYear, "Month No", each Date.Month([Date]), Int64.Type),
+				    AddMonth = Table.AddColumn(AddMonthNo, "Month", each Date.ToText([Date], "MMM", "en-GB"), type text),
+				    AddMonthStart = Table.AddColumn(AddMonth, "Month Start", each Date.StartOfMonth([Date]), type date),
+				    AddYearMonth = Table.AddColumn(AddMonthStart, "Year Month", each Date.ToText([Date], "MMM yyyy", "en-GB"), type text),
+				    AddYMKey = Table.AddColumn(AddYearMonth, "Year Month Key", each Date.Year([Date]) * 100 + Date.Month([Date]), Int64.Type),
+				    // Fiscal year runs December to November so that FY2010 and FY2011 are full 12-month years
+				    AddFY = Table.AddColumn(AddYMKey, "Fiscal Year", each if Date.Month([Date]) = 12 then Date.Year([Date]) + 1 else Date.Year([Date]), Int64.Type),
+				    AddFYLabel = Table.AddColumn(AddFY, "Fiscal Year Label", each "FY" & Text.From([Fiscal Year]), type text),
+				    AddFMNo = Table.AddColumn(AddFYLabel, "Fiscal Month No", each Number.Mod(Date.Month([Date]), 12) + 1, Int64.Type),
+				    AddFQ = Table.AddColumn(AddFMNo, "Fiscal Quarter", each "FQ" & Text.From(Number.RoundUp([Fiscal Month No] / 3)), type text),
+				    AddFull = Table.AddColumn(AddFQ, "Is Full Fiscal Year", each [Fiscal Year] <= 2011, type logical),
+				    AddHasData = Table.AddColumn(AddFull, "Has Sales Data", each [Date] <= LastDataDate, type logical)
+				in
+				    AddHasData
+
+	annotation PBI_ResultType = Table

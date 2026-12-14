@@ -1,0 +1,109 @@
+/// Customer dimension. 'Unknown' is the single member for lines with no Customer ID. Segments are as of 9 Dec 2011.
+table Customer
+	lineageTag: 602e574a-27b4-5944-b310-89ccc108cc01
+
+
+	column customer_id
+		dataType: string
+		isKey
+		lineageTag: ab5897b2-66cc-5056-b3de-92aecdf344a0
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_segment
+		dataType: string
+		lineageTag: 34004c30-2ec8-5a35-aa6c-3121671bccd7
+		summarizeBy: none
+		sourceColumn: customer_segment
+
+		annotation SummarizationSetBy = Automatic
+
+	column primary_country
+		dataType: string
+		lineageTag: 873927b5-982c-5ab0-a33f-1fae42ebda75
+		summarizeBy: none
+		sourceColumn: primary_country
+
+		annotation SummarizationSetBy = Automatic
+
+	column first_purchase_date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: d65ee68e-bed9-5c38-bda1-1b0441ba9c76
+		summarizeBy: none
+		sourceColumn: first_purchase_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_purchase_date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 11ac8a9c-5b0d-5f6c-acf5-86c1a098d873
+		summarizeBy: none
+		sourceColumn: last_purchase_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column cohort_month
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 5bf8cc31-979c-54ba-acb7-d48ed850cde8
+		summarizeBy: none
+		sourceColumn: cohort_month
+
+		annotation SummarizationSetBy = Automatic
+
+	column lifetime_orders
+		dataType: int64
+		formatString: #,0
+		lineageTag: 5c5b29f8-5d8c-5574-97f4-4ce5af6ba871
+		summarizeBy: none
+		sourceColumn: lifetime_orders
+
+		annotation SummarizationSetBy = Automatic
+
+	column lifetime_net_revenue
+		dataType: decimal
+		formatString: "£"#,0
+		lineageTag: e88f137f-5e46-5438-89c7-0c5bb570d6f2
+		summarizeBy: none
+		sourceColumn: lifetime_net_revenue
+
+		annotation SummarizationSetBy = Automatic
+
+	column recency_days
+		dataType: int64
+		formatString: #,0
+		lineageTag: 492688c2-2f7a-55c6-81d0-95c16f414880
+		summarizeBy: none
+		sourceColumn: recency_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_identified
+		dataType: boolean
+		lineageTag: 76d831e0-b934-5b77-b3b7-3d25b5d2772a
+		summarizeBy: none
+		sourceColumn: is_identified
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Customer = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_customer.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Nulls = Table.TransformColumns(Promoted, {}, each if _ = "" then null else _),
+				    Typed = Table.TransformColumnTypes(Nulls, {
+				        {"customer_id", type text}, {"first_purchase_date", type date}, {"last_purchase_date", type date},
+				        {"lifetime_orders", Int64.Type}, {"lifetime_net_revenue", Currency.Type}, {"primary_country", type text},
+				        {"cohort_month", type date}, {"recency_days", type number}, {"customer_segment", type text},
+				        {"is_identified", type logical}}, "en-US"),
+				    RecencyInt = Table.TransformColumnTypes(Typed, {{"recency_days", Int64.Type}})
+				in
+				    RecencyInt
+
+	annotation PBI_ResultType = Table

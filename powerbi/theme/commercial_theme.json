@@ -1,0 +1,34 @@
+{
+  "name": "Commercial Performance (corporate)",
+  "dataColors": ["#257de0", "#9aa5b1", "#00b894", "#f47230", "#6a4ce2", "#f2a600", "#ee7fac", "#008a17"],
+  "foreground": "#191919",
+  "foregroundNeutralSecondary": "#666666",
+  "foregroundNeutralTertiary": "#9c9c9c",
+  "background": "#FFFFFF",
+  "backgroundLight": "#F7F8FA",
+  "backgroundNeutral": "#E6E6E6",
+  "tableAccent": "#257de0",
+  "good": "#008a17",
+  "neutral": "#f2a600",
+  "bad": "#c8372d",
+  "maximum": "#1b5fae",
+  "center": "#9aa5b1",
+  "minimum": "#e8f1fc",
+  "textClasses": {
+    "title": {"fontFace": "Segoe UI Semibold", "fontSize": 11, "color": "#191919"},
+    "label": {"fontFace": "Segoe UI", "fontSize": 9, "color": "#666666"},
+    "callout": {"fontFace": "Segoe UI Semibold", "fontSize": 20, "color": "#191919"},
+    "header": {"fontFace": "Segoe UI Semibold", "fontSize": 12, "color": "#191919"}
+  },
+  "visualStyles": {
+    "*": {"*": {
+      "background": [{"show": true, "color": {"solid": {"color": "#FFFFFF"}}, "transparency": 0}],
+      "border": [{"show": true, "color": {"solid": {"color": "#E6E6E6"}}, "radius": 6}],
+      "dropShadow": [{"show": false}],
+      "padding": [{"top": 8, "bottom": 8, "left": 10, "right": 10}]
+    }},
+    "textbox": {"*": {"background": [{"show": false}], "border": [{"show": false}]}},
+    "lineChart": {"*": {"lineStyles": [{"strokeWidth": 2}], "categoryAxis": [{"gridlineShow": false}], "valueAxis": [{"gridlineStyle": "dotted"}]}},
+    "tableEx": {"*": {"grid": [{"rowPadding": 3}], "columnHeaders": [{"fontColor": {"solid": {"color": "#191919"}}, "backColor": {"solid": {"color": "#F0F2F5"}}}]}}
+  }
+}

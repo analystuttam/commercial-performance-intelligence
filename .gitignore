@@ -1,0 +1,8 @@
+data/raw/
+data/interim/
+data/processed/
+.ipynb_checkpoints/
+__pycache__/
+*.pbix.bak
+.pbi/cache.abf
+.pbi/localSettings.json

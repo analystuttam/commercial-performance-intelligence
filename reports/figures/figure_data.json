@@ -1,0 +1,213 @@
+{
+  "monthly": {
+    "fy2010": [
+      778343.0,
+      604832.0,
+      525334.0,
+      752102.0,
+      636316.0,
+      606299.0,
+      670246.0,
+      615862.0,
+      661640.0,
+      841557.0,
+      1068985.0,
+      1394602.0
+    ],
+    "fy2011": [
+      758090.0,
+      578855.0,
+      499464.0,
+      679329.0,
+      482062.0,
+      731005.0,
+      684875.0,
+      676812.0,
+      701290.0,
+      1011340.0,
+      1061701.0,
+      1427125.0
+    ],
+    "q4_share": {
+      "2010": 0.3609765180066513,
+      "2011": 0.3766879963154338
+    }
+  },
+  "drivers": {
+    "fy2010": {
+      "Net revenue": 9156117.489999998,
+      "Active customers": 4239,
+      "Orders per customer": 4.291578202406228,
+      "Average order value": 475.94804740920824,
+      "Units sold": 5626660.0,
+      "Average selling price": 1.6700213448120198,
+      "Identified net revenue": 8093152.360000001,
+      "Unidentified net revenue": 1062965.13
+    },
+    "fy2011": {
+      "Net revenue": 9291948.6,
+      "Active customers": 4292,
+      "Orders per customer": 4.106244175209692,
+      "Average order value": 502.0614508045371,
+      "Units sold": 5174462.0,
+      "Average selling price": 1.8391428519525317,
+      "Identified net revenue": 7888354.91,
+      "Unidentified net revenue": 1403593.69
+    },
+    "yoy": {
+      "Net revenue": 0.014835011690091493,
+      "Active customers": 0.012502948808681191,
+      "Orders per customer": -0.04318551788072311,
+      "Average order value": 0.054866079475428986,
+      "Units sold": -0.08036703834957148,
+      "Average selling price": 0.10126906920435097,
+      "Identified net revenue": -0.025305028361037984,
+      "Unidentified net revenue": 0.3204513021043316
+    }
+  },
+  "bridge": {
+    "start": 9396642.3,
+    "volume": -1003964.9931344148,
+    "price": -146951.56686558522,
+    "new_skus": 1969463.16,
+    "discontinued": -698614.1,
+    "end": 9516574.799999999,
+    "new_sku_count": 651,
+    "discontinued_count": 927
+  },
+  "markets": [
+    {
+      "country": "United Kingdom",
+      "2010": 7887552.0,
+      "2011": 7844074.0,
+      "chg": -43478.0,
+      "country_name": "United Kingdom"
+    },
+    {
+      "country": "Netherlands",
+      "2010": 262616.0,
+      "2011": 271752.0,
+      "chg": 9136.0,
+      "country_name": "Netherlands"
+    },
+    {
+      "country": "EIRE",
+      "2010": 343737.0,
+      "2011": 252257.0,
+      "chg": -91480.0,
+      "country_name": "Ireland"
+    },
+    {
+      "country": "Germany",
+      "2010": 173954.0,
+      "2011": 193775.0,
+      "chg": 19821.0,
+      "country_name": "Germany"
+    },
+    {
+      "country": "France",
+      "2010": 111355.0,
+      "2011": 175685.0,
+      "chg": 64331.0,
+      "country_name": "France"
+    },
+    {
+      "country": "Australia",
+      "2010": 29360.0,
+      "2011": 136922.0,
+      "chg": 107563.0,
+      "country_name": "Australia"
+    },
+    {
+      "country": "Switzerland",
+      "2010": 40435.0,
+      "2011": 52483.0,
+      "chg": 12048.0,
+      "country_name": "Switzerland"
+    },
+    {
+      "country": "Spain",
+      "2010": 33065.0,
+      "2011": 51503.0,
+      "chg": 18438.0,
+      "country_name": "Spain"
+    },
+    {
+      "country": "Japan",
+      "2010": 4327.0,
+      "2011": 35537.0,
+      "chg": 31210.0,
+      "country_name": "Japan"
+    },
+    {
+      "country": "Belgium",
+      "2010": 19936.0,
+      "2011": 35383.0,
+      "chg": 15447.0,
+      "country_name": "Belgium"
+    },
+    {
+      "country": "Sweden",
+      "2010": 49179.0,
+      "2011": 35166.0,
+      "chg": -14012.0,
+      "country_name": "Sweden"
+    },
+    {
+      "country": "Norway",
+      "2010": 6121.0,
+      "2011": 29547.0,
+      "chg": 23427.0,
+      "country_name": "Norway"
+    },
+    {
+      "country": "Portugal",
+      "2010": 19901.0,
+      "2011": 24398.0,
+      "chg": 4497.0,
+      "country_name": "Portugal"
+    },
+    {
+      "country": "Channel Islands",
+      "2010": 21915.0,
+      "2011": 19732.0,
+      "chg": -2183.0,
+      "country_name": "Channel Islands"
+    },
+    {
+      "country": "Denmark",
+      "2010": 45313.0,
+      "2011": 17891.0,
+      "chg": -27422.0,
+      "country_name": "Denmark"
+    }
+  ],
+  "top_account_share_by_country": {
+    "Netherlands": 0.983,
+    "EIRE": 0.483,
+    "Australia": 0.903,
+    "Germany": 0.074,
+    "France": 0.106
+  },
+  "top2_account_share_by_country": {
+    "EIRE": 0.934
+  },
+  "frequency_bands": {
+    "customers": {
+      "1 order": 0.361,
+      "2-3 orders": 0.306,
+      "4-9 orders": 0.249,
+      "10+ orders": 0.085
+    },
+    "revenue": {
+      "1 order": 0.07,
+      "2-3 orders": 0.137,
+      "4-9 orders": 0.274,
+      "10+ orders": 0.519
+    }
+  },
+  "pareto": {
+    "skus_for_80pct": 833,
+    "selling_skus": 3788
+  }
+}

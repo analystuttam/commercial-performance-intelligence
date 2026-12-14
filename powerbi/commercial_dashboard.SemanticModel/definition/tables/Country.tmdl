@@ -1,0 +1,52 @@
+/// Market dimension: invoice country, display name and region.
+table Country
+	lineageTag: 12e8f06f-914b-5885-a983-f7cf367c8e07
+
+
+	column country
+		dataType: string
+		isKey
+		isHidden
+		lineageTag: 2bd4436e-966f-5634-8804-914ada91c89c
+		summarizeBy: none
+		sourceColumn: country
+
+		annotation SummarizationSetBy = Automatic
+
+	column country_name
+		dataType: string
+		dataCategory: Country
+		lineageTag: cebcee0a-f27b-52d0-9039-cbcf3f132687
+		summarizeBy: none
+		sourceColumn: country_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column region
+		dataType: string
+		lineageTag: 2de05207-5448-5691-8e61-4a9e0452c883
+		summarizeBy: none
+		sourceColumn: region
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_domestic
+		dataType: boolean
+		lineageTag: 56021e78-eb50-5667-a421-5a1b5ff62a7c
+		summarizeBy: none
+		sourceColumn: is_domestic
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Country = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_country.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {
+				        {"country", type text}, {"country_name", type text}, {"region", type text}, {"is_domestic", type logical}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

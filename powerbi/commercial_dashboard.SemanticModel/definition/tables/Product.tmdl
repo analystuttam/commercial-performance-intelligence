@@ -1,0 +1,79 @@
+/// Product dimension. product_group is keyword-based and approximate; abc_class is on full-period revenue.
+table Product
+	lineageTag: 3697795f-3426-5fb1-92e3-963e76fd2a96
+
+
+	column stock_code
+		dataType: string
+		isKey
+		lineageTag: 512e0eaa-4cf7-5e14-98fb-3b90db684944
+		summarizeBy: none
+		sourceColumn: stock_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_description
+		dataType: string
+		lineageTag: 2498e360-7323-5d14-a8dc-9dfd69fcea2e
+		summarizeBy: none
+		sourceColumn: product_description
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_group
+		dataType: string
+		lineageTag: a752426d-13b1-5a3b-945c-83973b1db3ac
+		summarizeBy: none
+		sourceColumn: product_group
+
+		annotation SummarizationSetBy = Automatic
+
+	column line_category
+		dataType: string
+		lineageTag: dca84de0-6f4a-56dd-82d5-d49d8bde9cd6
+		summarizeBy: none
+		sourceColumn: line_category
+
+		annotation SummarizationSetBy = Automatic
+
+	column abc_class
+		dataType: string
+		lineageTag: 5b8152ea-3ad9-5615-bb01-588b54770cd9
+		summarizeBy: none
+		sourceColumn: abc_class
+
+		annotation SummarizationSetBy = Automatic
+
+	column first_sold_date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 2ea63e2e-a34e-5613-8000-11733c944d33
+		summarizeBy: none
+		sourceColumn: first_sold_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_sold_date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: a8f3c340-1094-5c5d-bcb1-a75e5a5fc31f
+		summarizeBy: none
+		sourceColumn: last_sold_date
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Product = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_product.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Nulls = Table.TransformColumns(Promoted, {}, each if _ = "" then null else _),
+				    Typed = Table.TransformColumnTypes(Nulls, {
+				        {"stock_code", type text}, {"line_category", type text}, {"product_description", type text},
+				        {"product_group", type text}, {"first_sold_date", type date}, {"last_sold_date", type date},
+				        {"abc_class", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
