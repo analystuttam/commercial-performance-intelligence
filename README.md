@@ -1,6 +1,8 @@
 # Commercial Performance Intelligence Dashboard
 
-**End-to-end Commercial BI project: 1 million+ raw retail transactions → a reconciled KPI model → SQL analysis → a 5-page Power BI dashboard → management recommendations.**
+**End-to-end Commercial BI project: 1 million+ raw retail transactions → a reconciled KPI model → SQL analysis → a 5-page Power BI dashboard → management recommendations, plus a free live web dashboard.**
+
+**▶ Live dashboard:** [analystuttam.github.io/commercial-performance-intelligence](https://analystuttam.github.io/commercial-performance-intelligence/) (served by GitHub Pages from [`docs/index.html`](docs/index.html))
 
 ![Python](https://img.shields.io/badge/Python-pandas-3776AB?logo=python&logoColor=white)
 ![SQL](https://img.shields.io/badge/SQL-MySQL%208-4479A1?logo=mysql&logoColor=white)
@@ -61,7 +63,7 @@ Senior management at an online wholesaler receives revenue figures from several 
 | **Data modelling** | Star schema (Sales fact + Calendar, Product, Customer, Country), Dec-Nov fiscal calendar |
 | **DAX** | 39 measures: time intelligence (LY, YoY), growth drivers, concentration, segmentation, dynamic text |
 | **Power BI** | PBIP project format (TMDL + PBIR) so the report lives in Git; custom theme |
-| **Visualisation** | matplotlib charts for the written insights |
+| **Visualisation** | matplotlib charts for the written insights; a self-contained HTML/SVG web dashboard (no server, no licence) |
 | **Communication** | Insight write-up, 11-slide management deck, full project report |
 
 ## 4. Dashboard
@@ -85,6 +87,12 @@ New vs returning customers, repeat rate, top-10 account share, customer segments
 ### Insights & Recommended Actions
 What the data says for FY2011 vs FY2010, and what a commercial team should do next.
 ![Insights & Actions](reports/screenshots/5_insights_actions.jpg)
+
+### Live web dashboard
+The same story as a single web page anyone can open from a link: 5 tabs (Overview, Products, Markets, Customers, Insights & Actions), hover tooltips, a region filter and sortable tables, including the win-back list of 620 accounts. Every number is computed from `data/processed` by [`src/build_web_dashboard.py`](src/build_web_dashboard.py).
+[Open the live dashboard](https://analystuttam.github.io/commercial-performance-intelligence/)
+
+![Web dashboard overview](reports/screenshots/web_overview.png)
 
 ## 5. Insights and recommendations
 
@@ -208,17 +216,17 @@ Headline KPIs are calculated three ways: Python ([`src/kpi_reference.py`](src/kp
 ```
 commercial-performance-intelligence/
 ├── data/                README with download steps (raw and processed data are git-ignored)
-├── docs/                business understanding, data model & DAX, dashboard spec, project document source
+├── docs/                web dashboard (index.html), business understanding, data model & DAX, dashboard spec, project document source
 ├── notebooks/           01_data_cleaning_and_exploration.ipynb
 ├── powerbi/             commercial_dashboard.pbip (+ .SemanticModel, .Report), theme, generator script
 ├── presentation/        deck generator
 ├── reports/
-│   ├── screenshots/     dashboard page screenshots
+│   ├── screenshots/     Power BI page screenshots and web dashboard screenshots (web_*.png)
 │   ├── figures/         analysis charts
 │   ├── commercial_insights.md, data_quality_report.md, sql_results.txt, kpi_reference.csv
 │   └── executive_insights.pdf/.pptx, project_document.pdf/.docx
 ├── sql/                 00_schema_and_load.sql, commercial_analysis.sql
-├── src/                 cleaning.py, kpi_reference.py, make_figures.py
+├── src/                 cleaning.py, kpi_reference.py, make_figures.py, build_web_dashboard.py
 ├── requirements.txt
 └── README.md
 ```
@@ -239,6 +247,9 @@ python src/cleaning.py
 # 3. Validation values and charts
 python src/kpi_reference.py
 python src/make_figures.py
+
+# Web dashboard (writes docs/index.html; open it in any browser)
+python src/build_web_dashboard.py
 
 # 4. SQL (MySQL 8, LOCAL INFILE enabled)
 mysql --local-infile=1 -u <user> -p < sql/00_schema_and_load.sql

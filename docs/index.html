@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commercial Performance Intelligence Dashboard</title>
+<meta name="description" content="Interactive commercial performance dashboard for an online wholesaler: net revenue vs last year, growth drivers, products, markets, customers, a win-back list and recommendations. Built with Python, SQL and Power BI.">
+<style>
+.viz-root{color-scheme:light;--bg:#f6f7f9;--surface:#ffffff;--ink:#191919;--muted:#666666;--rule:#e3e6ea;--grid:#eef0f3;
+  --s1:#257de0;--s2:#f47230;--ctx:#9aa5b1;--ctx2:#cfd6de;--bad:#c8372d;--heat0:#f3f8fe;--heat1:#0f4c92;--tip:#191919;--tipink:#fff}
+@media (prefers-color-scheme: dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--bg:#121314;--surface:#1c1d1f;--ink:#efefef;--muted:#9c9c9c;--rule:#2e3033;--grid:#26282b;
+  --s1:#338ced;--s2:#e76624;--ctx:#6b7480;--ctx2:#3a4048;--heat0:#1f2a36;--heat1:#6fb0f5;--tip:#efefef;--tipink:#191919}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--bg:#121314;--surface:#1c1d1f;--ink:#efefef;--muted:#9c9c9c;--rule:#2e3033;--grid:#26282b;
+  --s1:#338ced;--s2:#e76624;--ctx:#6b7480;--ctx2:#3a4048;--heat0:#1f2a36;--heat1:#6fb0f5;--tip:#efefef;--tipink:#191919}
+*{box-sizing:border-box}
+body{margin:0}
+.viz-root{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;font-size:14px}
+header{padding:20px 28px 0;max-width:1320px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px;margin:0}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin:16px 0 0;border-bottom:1px solid var(--rule)}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:9px 12px;font:inherit;cursor:pointer}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--s1);font-weight:600}
+main{max-width:1320px;margin:0 auto;padding:16px 28px 40px}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.bar label{color:var(--muted);font-size:12px}
+select,input[type=search]{font:inherit;padding:5px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);color:var(--ink)}
+.q{color:var(--muted);margin:0 0 12px;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:12px 14px}
+.tile .l{color:var(--muted);font-size:12px}.tile .v{font-size:24px;font-weight:600;margin-top:4px}.tile .n{color:var(--muted);font-size:11px;margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:14px 16px;min-width:0}
+.card h3{font-size:14px;margin:0 0 2px}.card .cap{color:var(--muted);font-size:12px;margin:0 0 8px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:0 0 4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--muted);font-size:11px}
+svg .val{fill:var(--ink)}
+.gridline{stroke:var(--grid)}
+.axis{stroke:var(--rule)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th{color:var(--muted);font-weight:600;cursor:pointer;position:sticky;top:0;background:var(--surface)}
+td:first-child,th:first-child{text-align:left}
+td.l,th.l{text-align:left}
+.scroll{max-height:420px;overflow:auto}
+.note{background:var(--surface);border:1px solid var(--rule);border-left:3px solid var(--s1);border-radius:6px;padding:12px 14px;margin-bottom:12px}
+.note b{display:block;margin-bottom:4px}
+.decision{font-size:20px;font-weight:700}
+#tip{position:fixed;pointer-events:none;background:var(--tip);color:var(--tipink);padding:6px 9px;border-radius:6px;font-size:12px;opacity:0;transition:opacity .08s;z-index:10;max-width:280px}
+footer{color:var(--muted);font-size:12px;max-width:1320px;margin:0 auto;padding:0 28px 30px}
+.hidden{display:none}
+.toggle{margin-left:auto}
+ul.f{margin:6px 0 0 18px;padding:0}ul.f li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="viz-root">
+<header>
+  <h1>Commercial Performance Intelligence Dashboard</h1>
+  <p class="sub">UK online giftware wholesaler · FY2011 (Dec 2010 – Nov 2011) vs FY2010 · net revenue = product sales − returns (GBP) · public data · built from the project's Python + SQL pipeline</p>
+  <nav role="tablist" id="tabs"></nav>
+</header>
+<main id="main"></main>
+<footer>Data: Chen, D. (2012). Online Retail II. UCI Machine Learning Repository, doi:10.24432/C5CG6D (CC BY 4.0). Revenue only: the data has no costs, so nothing here is profit or margin. Author: Uttam Kumar. Source code, SQL, notebook and the Power BI project are in this repository.</footer>
+<div id="tip" role="status"></div>
+</div>
+<script>
+const D = {"kpi":{"net10":9156117.49,"gross10":9396642.3,"ret10":0.025597,"ident10":8093152.36,"cust10":4239.0,"rep10":0.6636,"rpc10":1909.212635,"top10_10":0.16513,"skus10":4072.0,"top20sku10":0.770533,"intl10":0.138548,"net11":9291948.6,"gross11":9516574.8,"ret11":0.023604,"ident11":7888354.91,"cust11":4292.0,"rep11":0.638863,"rpc11":1837.920529,"top10_11":0.16784,"skus11":3796.0,"top20sku11":0.777786,"intl11":0.15582},"regions":["All regions","United Kingdom","EU","Rest of World","Europe (non-EU)"],"monthly_cols":["region","month","net","gross","returns","orders","units","unident_net"],"monthly":[["All regions","2009-12",778343.08,797901.16,19558.08,1666,425218,119761.42],["All regions","2010-01",604831.79,612297.42,7465.63,1049,390412,78441.63],["All regions","2010-02",525334.23,537909.67,12575.44,1189,381620,39424.21],["All regions","2010-03",752102.13,761705.98,9603.85,1647,525042,95639.11],["All regions","2010-04",636315.67,646340.93,10025.26,1435,366065,61146.89],["All regions","2010-05",606299.14,643492.03,37192.89,1484,395438,50550.26],["All regions","2010-06",670246.33,696583.19,26336.86,1612,406238,67701.48],["All regions","2010-07",615861.59,632994.32,17132.73,1507,337556,51379.0],["All regions","2010-08",661640.12,674037.72,12397.6,1402,471931,79382.24],["All regions","2010-09",841556.7,869243.12,27686.42,1789,583366,63372.11],["All regions","2010-10",1068984.91,1094435.98,25451.07,2244,619511,82645.53],["All regions","2010-11",1394601.8,1429700.78,35098.98,2719,724263,273521.25],["All regions","2010-12",758090.5,775638.36,17547.86,1550,357529,210196.58],["All regions","2011-01",578855.19,593196.64,14341.45,1080,312523,107424.85],["All regions","2011-02",499464.35,507799.87,8335.52,1093,282627,65446.18],["All regions","2011-03",679329.21,689833.51,10504.3,1440,376182,106191.16],["All regions","2011-04",482061.93,515377.99,33316.06,1235,307650,60934.16],["All regions","2011-05",731004.77,739953.0,8948.23,1668,394653,80690.53],["All regions","2011-06",684875.14,698588.98,13713.84,1524,388064,83215.93],["All regions","2011-07",676812.08,688219.34,11407.26,1452,399290,96597.35],["All regions","2011-08",701289.93,724216.5,22926.57,1339,420695,88684.8],["All regions","2011-09",1011339.74,1028320.38,16980.64,1818,568700,89531.0],["All regions","2011-10",1061701.22,1103314.25,41613.03,2005,619597,100658.73],["All regions","2011-11",1427124.54,1452115.98,24991.44,2751,746952,314022.42],["All regions","2011-12",440399.56,446021.32,5621.76,815,231652,102247.54],["EU","2009-12",66865.19,68426.72,1561.53,77,37465,1779.28],["EU","2010-01",123784.7,125040.24,1255.54,61,131877,0.0],["EU","2010-02",82215.34,86592.24,4376.9,88,135493,1322.39],["EU","2010-03",86713.36,87865.7,1152.34,112,114999,274.0],["EU","2010-04",83053.84,83735.22,681.38,99,59318,3474.3],["EU","2010-05",73887.48,75043.15,1155.67,84,48446,624.02],["EU","2010-06",83385.06,84186.35,801.29,102,50540,0.0],["EU","2010-07",72666.11,74284.81,1618.7,92,42324,3147.23],["EU","2010-08",86676.67,87627.5,950.83,88,136211,2986.35],["EU","2010-09",108433.67,126523.39,18089.72,136,78817,585.34],["EU","2010-10",123454.7,129645.64,6190.94,156,82096,6118.59],["EU","2010-11",133312.17,141463.98,8151.81,186,79621,4272.02],["EU","2010-12",52502.42,55491.99,2989.57,97,35532,1154.38],["EU","2011-01",102918.39,103969.12,1050.73,96,59886,-15.0],["EU","2011-02",59599.42,62866.23,3266.81,85,38221,2077.22],["EU","2011-03",94915.23,95521.88,606.65,122,58495,462.95],["EU","2011-04",34477.38,34884.65,407.27,72,19728,0.0],["EU","2011-05",97989.08,98312.54,323.46,135,58645,2026.57],["EU","2011-06",86801.17,88583.59,1782.42,129,56885,501.9],["EU","2011-07",89408.06,89954.0,545.94,112,52218,1816.5],["EU","2011-08",97581.3,103053.41,5472.11,126,66289,1326.47],["EU","2011-09",127077.84,128119.17,1041.33,162,76542,2054.31],["EU","2011-10",147633.3,153083.73,5450.43,184,97095,307.21],["EU","2011-11",136552.48,139395.56,2843.08,247,82089,1636.64],["EU","2011-12",38390.0,39156.43,766.43,65,23681,296.67],["Europe (non-EU)","2009-12",1780.09,1823.89,43.8,3,835,0.0],["Europe (non-EU)","2010-01",822.85,838.75,15.9,1,193,0.0],["Europe (non-EU)","2010-02",397.68,397.68,-0.0,1,304,0.0],["Europe (non-EU)","2010-03",1896.74,1896.74,-0.0,4,1447,0.0],["Europe (non-EU)","2010-04",2709.58,2746.58,37.0,3,1565,0.0],["Europe (non-EU)","2010-05",15052.84,15123.68,70.84,11,8348,0.0],["Europe (non-EU)","2010-06",2900.42,3207.47,307.05,3,2382,0.0],["Europe (non-EU)","2010-07",413.76,569.99,156.23,3,501,0.0],["Europe (non-EU)","2010-08",3354.19,3413.59,59.4,6,2228,0.0],["Europe (non-EU)","2010-09",8469.47,9354.47,885.0,14,5310,0.0],["Europe (non-EU)","2010-10",12966.61,13102.41,135.8,11,7007,0.0],["Europe (non-EU)","2010-11",18318.45,19248.78,930.33,12,8674,0.0],["Europe (non-EU)","2010-12",6037.36,6037.36,-0.0,6,4692,0.0],["Europe (non-EU)","2011-01",5151.7,5182.2,30.5,5,3562,0.0],["Europe (non-EU)","2011-02",4738.28,4750.53,12.25,8,2329,0.0],["Europe (non-EU)","2011-03",5324.24,5444.57,120.33,9,3234,0.0],["Europe (non-EU)","2011-04",2381.44,2636.19,254.75,6,1457,0.0],["Europe (non-EU)","2011-05",4311.0,4364.25,53.25,4,2468,0.0],["Europe (non-EU)","2011-06",15151.61,15173.56,21.95,9,7001,0.0],["Europe (non-EU)","2011-07",4178.83,4280.83,102.0,7,2396,228.11],["Europe (non-EU)","2011-08",11734.19,11867.49,133.3,11,5899,0.0],["Europe (non-EU)","2011-09",17215.55,17247.55,32.0,13,9648,0.0],["Europe (non-EU)","2011-10",14453.9,14485.1,31.2,18,8601,395.54],["Europe (non-EU)","2011-11",15169.63,15189.23,19.6,13,7873,0.0],["Europe (non-EU)","2011-12",3164.67,3168.92,4.25,5,2570,0.0],["Rest of World","2009-12",173.99,788.8,614.81,3,680,-147.05],["Rest of World","2010-01",2287.54,2287.54,-0.0,5,1344,0.0],["Rest of World","2010-02",4361.65,4912.76,551.11,10,3213,933.55],["Rest of World","2010-03",3390.35,3543.25,152.9,7,4494,1759.44],["Rest of World","2010-04",4101.26,4120.51,19.25,4,2436,2236.61],["Rest of World","2010-05",2314.97,2314.97,-0.0,8,1430,97.75],["Rest of World","2010-06",8430.8,8511.3,80.5,10,6448,2148.93],["Rest of World","2010-07",4744.2,5456.35,712.15,8,2368,0.0],["Rest of World","2010-08",2869.01,2872.26,3.25,4,1949,0.0],["Rest of World","2010-09",6408.35,6482.55,74.2,10,3556,579.94],["Rest of World","2010-10",7498.69,7743.7,245.01,15,7449,1435.29],["Rest of World","2010-11",22289.32,22687.42,398.1,12,14795,0.0],["Rest of World","2010-12",8620.97,8876.16,255.19,7,4604,205.74],["Rest of World","2011-01",15059.92,15375.46,315.54,13,8282,2405.06],["Rest of World","2011-02",22222.54,22290.49,67.95,10,12541,0.0],["Rest of World","2011-03",17186.59,17413.43,226.84,7,10548,0.0],["Rest of World","2011-04",10151.16,12266.03,2114.87,8,10921,1649.64],["Rest of World","2011-05",18028.76,18038.66,9.9,9,11768,1966.16],["Rest of World","2011-06",28562.23,28585.23,23.0,7,19865,618.96],["Rest of World","2011-07",15219.68,15416.49,196.81,12,11465,0.0],["Rest of World","2011-08",30018.73,30068.52,49.79,5,16385,2653.95],["Rest of World","2011-09",6543.08,6618.08,75.0,11,4941,423.73],["Rest of World","2011-10",22687.58,24278.04,1590.46,14,11670,723.57],["Rest of World","2011-11",15528.8,15702.8,174.0,8,8348,0.0],["Rest of World","2011-12",498.35,885.24,386.89,2,604,0.0],["United Kingdom","2009-12",709523.81,726861.75,17337.94,1583,386238,118129.19],["United Kingdom","2010-01",476901.6,483095.79,6194.19,980,256616,78441.63],["United Kingdom","2010-02",438359.56,446006.99,7647.43,1090,242610,37168.27],["United Kingdom","2010-03",660101.68,668400.29,8298.61,1524,404102,93605.67],["United Kingdom","2010-04",546198.47,555486.1,9287.63,1328,302593,55435.98],["United Kingdom","2010-05",515043.85,551010.23,35966.38,1381,337214,49828.49],["United Kingdom","2010-06",575530.05,600678.07,25148.02,1497,346868,65552.55],["United Kingdom","2010-07",535657.64,550303.29,14645.65,1402,291087,48231.77],["United Kingdom","2010-08",568740.25,580124.37,11384.12,1304,331543,76395.89],["United Kingdom","2010-09",716277.26,724904.56,8627.3,1627,494427,62206.83],["United Kingdom","2010-10",925064.91,943944.23,18879.32,2062,522959,75091.65],["United Kingdom","2010-11",1220153.09,1245760.03,25606.94,2505,620806,269021.39],["United Kingdom","2010-12",690929.75,705232.85,14303.1,1440,312701,208836.46],["United Kingdom","2011-01",455725.18,468669.86,12944.68,966,240793,105034.79],["United Kingdom","2011-02",412904.11,417892.62,4988.51,990,229536,63368.96],["United Kingdom","2011-03",561903.15,571453.63,9550.48,1302,303905,105728.21],["United Kingdom","2011-04",434752.85,465292.02,30539.17,1148,275262,59284.52],["United Kingdom","2011-05",609620.06,618181.68,8561.62,1518,320969,76494.61],["United Kingdom","2011-06",554174.35,566060.82,11886.47,1378,304235,82095.07],["United Kingdom","2011-07",566586.4,577148.91,10562.51,1317,332162,93925.81],["United Kingdom","2011-08",561424.68,578696.05,17271.37,1195,331937,84704.38],["United Kingdom","2011-09",860218.97,876051.28,15832.31,1631,477312,86768.66],["United Kingdom","2011-10",876926.44,911467.38,34540.94,1789,502231,99232.41],["United Kingdom","2011-11",1258907.88,1280862.64,21954.76,2481,648001,311420.03],["United Kingdom","2011-12",398346.54,402810.73,4464.19,743,204797,101950.87],["Unspecified","2010-01",1035.1,1035.1,-0.0,2,382,0.0],["Unspecified","2010-04",252.52,252.52,-0.0,1,153,0.0],["Unspecified","2010-07",2379.88,2379.88,-0.0,2,1276,0.0],["Unspecified","2010-09",1967.95,1978.15,10.2,2,1256,0.0],["Unspecified","2010-11",528.77,540.57,11.8,4,367,227.84],["Unspecified","2011-04",299.1,299.1,-0.0,1,282,0.0],["Unspecified","2011-05",1055.87,1055.87,-0.0,2,803,203.19],["Unspecified","2011-06",185.78,185.78,-0.0,1,78,0.0],["Unspecified","2011-07",1419.11,1419.11,-0.0,4,1049,626.93],["Unspecified","2011-08",531.03,531.03,-0.0,2,185,0.0],["Unspecified","2011-09",284.3,284.3,-0.0,1,257,284.3],["Unspecified","2011-11",965.75,965.75,-0.0,2,641,965.75]],"pvm":[["Continuing SKUs: volume",-1003964.99],["Continuing SKUs: price",-146951.57],["New SKUs (first sold FY2011)",1969463.16],["Discontinued SKUs",-698614.1]],"groups":[["Home Decor",2006721.72,2131896.92],["Bags & Storage",1574326.1,1893308.14],["Kitchen & Dining",1772530.3,1717486.56],["Candles & Lighting",832132.16,709126.99],["Christmas & Seasonal",411620.47,483134.26],["Stationery & Gift Wrap",455509.42,397943.32],["Garden & Outdoor",350595.52,219381.67],["Toys & Kids",179077.43,186027.16],["Jewellery & Accessories",102446.5,66835.05]],"skus":[["22423","Regency Cakestand 3 Tier","Kitchen & Dining","A",158569.32,149585.53,0.0601,0.057],["85123A","White Hanging Heart T-Light Holder","Candles & Lighting","A",97408.35,151990.7,-0.3591,0.0636],["47566","Party Bunting","Home Decor","A",97325.4,48835.85,0.9929,0.0122],["85099B","Jumbo Bag Red Retrospot","Bags & Storage","A",89980.09,88336.37,0.0186,0.0212],["23084","Rabbit Night Light","Candles & Lighting","A",57058.18,null,null,0.0032],["22086","Paper Chain Kit 50'S Christmas","Christmas & Seasonal","A",56847.48,52583.35,0.0811,0.02],["84879","Assorted Colour Bird Ornament","Home Decor","A",56629.68,69758.0,-0.1882,0.0024],["79321","Chilli Lights","Candles & Lighting","A",51112.67,26158.47,0.954,0.0067],["22197","Small Popcorn Holder","Other","A",45558.06,27935.7,0.6308,0.0077],["23298","Spotty Bunting","Home Decor","A",41900.51,null,null,0.0114],["22386","Jumbo Bag Pink Polkadot","Bags & Storage","A",40658.11,33873.21,0.2003,0.0197],["23203","Jumbo Bag Vintage Doily","Bags & Storage","A",39604.44,null,null,0.0264],["22720","Set Of 3 Cake Tins Pantry Design","Bags & Storage","A",36330.24,null,null,0.0187],["21137","Black Record Cover Frame","Home Decor","A",34995.78,24528.79,0.4267,0.0016],["23284","Doormat Keep Calm And Come In","Home Decor","A",34990.67,null,null,0.0433],["22960","Jam Making Set With Jars","Other","A",34826.81,1297.98,25.8315,0.0279],["20725","Lunch Bag Red Retrospot","Bags & Storage","A",34231.31,34714.88,-0.0139,0.0244],["82484","Wood Black Board Ant White Finish","Other","A",33469.29,20624.76,0.6228,0.0046],["85099F","Jumbo Bag Strawberry","Bags & Storage","A",31703.67,36210.73,-0.1245,0.0139],["22469","Heart Of Wicker Small","Home Decor","A",31595.47,16623.81,0.9006,0.0063],["22178","Victorian Glass Hanging T-Light","Candles & Lighting","A",30647.16,18611.46,0.6467,0.0197],["22470","Heart Of Wicker Large","Home Decor","A",29573.41,22568.82,0.3104,0.0062],["21931","Jumbo Storage Bag Suki","Bags & Storage","A",29319.32,30665.24,-0.0439,0.0201],["22910","Paper Chain Kit Vintage Christmas","Christmas & Seasonal","A",29151.78,25554.71,0.1408,0.031],["23245","Set Of 3 Regency Cake Tins","Bags & Storage","A",29065.81,null,null,0.0127]],"countries":[["United Kingdom",7844073.82,7887552.17,-0.0055,3881,0.0316,"UK (Domestic)"],["Netherlands",271751.52,262615.89,0.0348,9,0.9827,"EU"],["EIRE",252256.98,343736.59,-0.2661,3,0.4834,"EU"],["Germany",193774.96,173953.85,0.1139,93,0.0739,"EU"],["France",175685.33,111354.6,0.5777,86,0.1062,"EU"],["Australia",136922.5,29359.65,3.6636,9,0.903,"Rest of World"],["Switzerland",52483.05,40435.01,0.298,21,0.2107,"Europe (non-EU)"],["Spain",51503.22,33064.91,0.5576,29,0.2328,"EU"],["Japan",35536.72,4326.98,7.2128,8,0.5949,"Rest of World"],["Belgium",35382.53,19935.93,0.7748,25,0.1184,"EU"],["Sweden",35166.41,49178.76,-0.2849,8,0.8581,"EU"],["Norway",29547.26,6120.72,3.8274,10,0.3634,"Europe (non-EU)"],["Portugal",24397.52,19900.52,0.226,19,0.2398,"EU"],["Channel Islands",19732.24,21915.42,-0.0996,9,0.4114,"Europe (non-EU)"],["Denmark",17891.24,45313.45,-0.6052,8,0.4376,"EU"],["Finland",17232.86,6786.12,1.5394,11,0.3694,"EU"],["Italy",15075.89,12950.46,0.1641,14,0.2128,"EU"],["Cyprus",12935.01,11143.8,0.1607,8,0.4851,"EU"],["Hong Kong",9733.24,3922.26,1.4815,0,null,"Rest of World"],["Singapore",9120.39,4037.77,1.2588,1,1.0,"Rest of World"],["Austria",8175.12,11373.28,-0.2812,11,0.2816,"EU"],["Israel",7901.97,3199.4,1.4698,3,0.6168,"Rest of World"],["Poland",6853.14,2986.79,1.2945,6,0.5645,"EU"],["Unspecified",4740.94,6164.22,-0.2309,4,0.219,"Unspecified"],["Iceland",4085.18,611.53,5.6803,1,1.0,"Europe (non-EU)"],["Greece",3879.53,14234.97,-0.7275,3,0.686,"EU"],["Canada",3115.44,1216.66,1.5606,4,0.7669,"Rest of World"],["Malta",2011.28,2686.75,-0.2514,2,0.5498,"EU"],["United Arab Emirates",1864.78,7763.37,-0.7598,2,0.5231,"Rest of World"],["Lebanon",1693.88,211.7,7.0013,1,1.0,"Rest of World"],["Lithuania",1661.06,3231.62,-0.486,1,1.0,"EU"],["European Community",1150.75,null,null,1,1.0,"EU"],["Brazil",1143.6,268.27,3.2629,1,1.0,"Rest of World"],["USA",1115.64,4108.77,-0.7285,3,0.6558,"Rest of World"],["RSA",1002.31,2366.72,-0.5765,1,1.0,"Rest of World"],["Czech Republic",671.72,null,null,1,1.0,"EU"],["Bahrain",548.4,2313.15,-0.7629,2,0.8377,"Rest of World"],["Saudi Arabia",131.17,null,null,1,1.0,"Rest of World"]],"region_tot":[["United Kingdom",7887552.17,7844073.82],["EU",1124448.29,1127456.07],["Rest of World",68870.13,209830.04],["Europe (non-EU)",69082.68,105847.73]],"segments":[["Loyal (10+ orders)",900,10614132.2],["Repeat (2-9 orders)",2098,3454042.98],["One-time",475,174216.39],["At Risk (6-12m)",797,914227.99],["Lapsed (>12m)",1582,1164445.86]],"freq":[["1 order",0.3611,0.0701],["2-4 orders",0.3952,0.206],["5-9 orders",0.1591,0.2049],["10+ orders",0.0846,0.519]],"quiet":[["13802","United Kingdom",19,25491.56,1468.36,"2011-07-24"],["13027","United Kingdom",19,17143.2,3072.0,"2011-08-18"],["16553","United Kingdom",33,16500.12,988.64,"2011-06-29"],["16180","United Kingdom",13,16170.27,7508.75,"2011-08-31"],["12980","United Kingdom",21,15909.39,2808.54,"2011-07-05"],["15768","United Kingdom",34,15307.26,142.68,"2011-08-16"],["14016","EIRE",11,11279.71,976.58,"2011-07-01"],["12758","Portugal",7,9779.0,1221.4,"2011-08-15"],["18260","United Kingdom",23,9737.1,427.13,"2011-06-20"],["14045","United Kingdom",16,9334.23,408.0,"2011-08-22"],["13162","United Kingdom",16,9116.94,386.6,"2011-08-09"],["15260","United Kingdom",25,8677.88,928.17,"2011-08-31"],["16550","United Kingdom",18,8550.92,1260.06,"2011-08-23"],["13869","United Kingdom",10,7996.87,1510.49,"2011-08-08"],["17409","United Kingdom",10,7793.51,511.3,"2011-06-08"],["17085","United Kingdom",28,7705.27,347.75,"2011-08-08"],["12643","France",11,7334.3,1707.72,"2011-08-03"],["13082","United Kingdom",21,7268.92,1653.45,"2011-08-05"],["14461","United Kingdom",13,6660.62,1326.44,"2011-07-14"],["14855","United Kingdom",7,6520.3,645.65,"2011-08-12"],["18245","United Kingdom",20,6236.23,366.52,"2011-12-02"],["16938","United Kingdom",9,6162.11,2118.45,"2011-12-01"],["18178","United Kingdom",11,6054.49,490.87,"2011-08-03"],["14918","United Kingdom",9,5955.81,1610.15,"2011-08-16"],["15372","United Kingdom",8,5954.42,2007.4,"2011-07-25"],["17457","United Kingdom",14,5799.01,340.06,"2011-08-05"],["17146","United Kingdom",13,5788.39,185.9,"2011-08-26"],["13722","United Kingdom",10,5629.16,911.94,"2011-07-31"],["16320","Unspecified",6,5618.79,185.78,"2011-06-20"],["16200","United Kingdom",12,5594.6,550.57,"2011-12-05"]],"quiet_n":620,"quiet_value":261907.56,"findings":[["1. Growth is thin and comes from range and mix, not volume","Net revenue grew 1.5% while units fell 8%. New products, which sell at higher prices, made up for continuing products losing volume. Action: track revenue from products launched in the last 12 months as its own KPI."],["2. All net growth sits in orders with no Customer ID","Identified-customer revenue fell 2.5% while unidentified revenue grew 32%, to 15.1% of the total. Action: find out why Customer ID is blank, make it mandatory for trade orders, and keep this share on the executive page."],["3. The year is decided in September to November","Sep–Nov produced 37.7% of FY2011 net revenue. Action: seasonal monthly targets, stock for A-class products committed before September, and account reviews in July and August."],["4. Heavy UK dependence; some international markets are really one account","The UK is 84% of revenue. France and Germany grew across many accounts, while Netherlands, Ireland and Australia depend on one or two accounts. Action: manage those three as key accounts and invest market development in France and Germany."],["5. A few accounts carry the business","The top 1% of identified accounts (43) produced 30% of identified revenue. Losing a handful would cost more than all of FY2011's growth. Action: a key-account programme for the top 50 with an early warning when rolling 3-month revenue falls more than 25% vs last year."],["6. First-time buyers rarely become regulars","36% of FY2011 customers placed only one order. Action: a second-order programme within 30 days of the first order."],["7. 620 accounts went quiet in the peak season","They spent £262k in Jun–Aug 2011 and then placed no order in Sep–Nov. Action: give Sales the list (Customers tab), ranked by lifetime revenue, and track the win-back rate."],["8. Returns are low, with spikes worth explaining","Return rate was 2.4% in FY2011. April 2011 (6.5%) and two top sellers stand out. Action: a quality and logistics review of those items."]],"opps":[[1,"Win back the 620 accounts that missed the peak","Strong","£262k spent in the prior 3 months"],[2,"Key-account programme for the top 50 accounts","Strong","Top 1% = 30% of identified revenue"],[3,"Fix Customer ID capture before trusting customer KPIs","Strong (data)","15.1% of revenue unattributed"],[4,"Expand in France and Germany","Medium","+£84k combined, accounts +71"],[5,"Second-order conversion for one-time buyers","Medium","1,550 one-order customers in FY2011"],[6,"New-product pipeline as a managed KPI","Medium","New SKUs = £1.97m of FY2011 gross sales"]]};
+const $ = s => document.querySelector(s);
+const css = v => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(v).trim();
+const fmt = {
+  int: v => v == null ? '–' : Math.round(v).toLocaleString('en-US'),
+  pct: (v, d = 1) => v == null ? '–' : (v * 100).toFixed(d) + '%',
+  spct: (v, d = 2) => v == null ? '–' : (v >= 0 ? '+' : '') + (v * 100).toFixed(d) + '%',
+  dec: (v, d = 2) => (v == null || !Number.isFinite(v)) ? '–' : v.toFixed(d)
+};
+const tip = $('#tip');
+function showTip(e, html) { tip.innerHTML = html; tip.style.opacity = 1; tip.style.left = Math.min(e.clientX + 14, innerWidth - 290) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; }
+function hideTip() { tip.style.opacity = 0; }
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs = {}, parent) { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; }
+function svgBox(container, w, h) { const s = el('svg', { viewBox: `0 0 ${w} ${h}`, role: 'img' }); container.appendChild(s); return s; }
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+
+/* Vertical columns, optionally stacked. series: [{name,color,values}] */
+function columns(container, labels, series, { h = 260, yfmt = fmt.int, tipfmt, stacked = false, labelEvery = 1 } = {}) {
+  const W = 620, H = h, L = 54, R = 8, T = 10, B = 34;
+  const s = svgBox(container, W, H);
+  const totals = labels.map((_, i) => stacked ? series.reduce((a, se) => a + (se.values[i] || 0), 0) : Math.max(...series.map(se => se.values[i] || 0)));
+  const ymax = niceMax(Math.max(...totals));
+  const y = v => T + (H - T - B) * (1 - v / ymax);
+  for (let t = 0; t <= 4; t++) { const v = ymax * t / 4; el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'gridline' }, s); el('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end' }, s).textContent = yfmt(v); }
+  const bw = (W - L - R) / labels.length; const nb = stacked ? 1 : series.length; const inner = Math.max(2, bw * 0.72 / nb);
+  labels.forEach((lab, i) => {
+    let base = 0;
+    series.forEach((se, j) => {
+      const v = se.values[i] || 0; const x = L + i * bw + (bw - inner * nb) / 2 + (stacked ? 0 : j * inner);
+      const y0 = stacked ? y(base + v) : y(v); const hh = stacked ? y(base) - y(base + v) : y(0) - y(v);
+      const r = el('rect', { x, y: y0, width: Math.max(1, inner - (stacked ? 0 : 2)), height: Math.max(0, hh - (stacked && base > 0 ? 1 : 0)), fill: se.color, rx: 1.5 }, s);
+      base += v;
+    });
+    const hit = el('rect', { x: L + i * bw, y: T, width: bw, height: H - T - B, fill: 'transparent' }, s);
+    hit.addEventListener('mousemove', e => showTip(e, `<b>${lab}</b><br>` + series.map(se => `${se.name}: ${(tipfmt || yfmt)(se.values[i])}`).join('<br>')));
+    hit.addEventListener('mouseleave', hideTip);
+    if (i % labelEvery === 0) el('text', { x: L + i * bw + bw / 2, y: H - B + 14, 'text-anchor': 'middle' }, s).textContent = lab;
+  });
+  el('line', { x1: L, x2: W - R, y1: y(0), y2: y(0), class: 'axis' }, s);
+}
+
+/* Lines with crosshair tooltip */
+function lines(container, labels, series, { h = 240, yfmt = fmt.int, ymin = 0, labelEvery = 1 } = {}) {
+  const W = 620, H = h, L = 54, R = 10, T = 10, B = 34;
+  const s = svgBox(container, W, H);
+  const all = series.flatMap(se => se.values.filter(v => v != null));
+  const ymax = ymin === 'auto' ? Math.max(...all) * 1.03 : niceMax(Math.max(...all)); const lo = ymin === 'auto' ? Math.min(...all) * 0.97 : ymin;
+  const y = v => T + (H - T - B) * (1 - (v - lo) / (ymax - lo));
+  const x = i => L + (W - L - R) * (labels.length === 1 ? 0.5 : i / (labels.length - 1));
+  for (let t = 0; t <= 4; t++) { const v = lo + (ymax - lo) * t / 4; el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'gridline' }, s); el('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end' }, s).textContent = yfmt(v); }
+  labels.forEach((lab, i) => { if (i % labelEvery === 0) el('text', { x: x(i), y: H - B + 14, 'text-anchor': 'middle' }, s).textContent = lab; });
+  series.forEach(se => {
+    const d = se.values.map((v, i) => v == null ? null : `${x(i)},${y(v)}`).filter(Boolean).join(' L');
+    el('path', { d: 'M' + d, fill: 'none', stroke: se.color, 'stroke-width': 2, 'stroke-linejoin': 'round' }, s);
+  });
+  const cross = el('line', { y1: T, y2: H - B, stroke: css('--ctx'), 'stroke-dasharray': '3 3', opacity: 0 }, s);
+  const dots = series.map(se => el('circle', { r: 4, fill: se.color, stroke: css('--surface'), 'stroke-width': 2, opacity: 0 }, s));
+  const hit = el('rect', { x: L, y: T, width: W - L - R, height: H - T - B, fill: 'transparent' }, s);
+  hit.addEventListener('mousemove', e => {
+    const pt = s.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(s.getScreenCTM().inverse());
+    const i = Math.max(0, Math.min(labels.length - 1, Math.round((p.x - L) / ((W - L - R) / Math.max(1, labels.length - 1)))));
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('opacity', 1);
+    series.forEach((se, j) => { const v = se.values[i]; if (v != null) { dots[j].setAttribute('cx', x(i)); dots[j].setAttribute('cy', y(v)); dots[j].setAttribute('opacity', 1); } });
+    showTip(e, `<b>${labels[i]}</b><br>` + series.map(se => `${se.name}: ${yfmt(se.values[i])}`).join('<br>'));
+  });
+  hit.addEventListener('mouseleave', () => { hideTip(); cross.setAttribute('opacity', 0); dots.forEach(d => d.setAttribute('opacity', 0)); });
+}
+
+/* Horizontal bars with direct value labels */
+function hbars(container, rows, { fmtv = fmt.int, color = () => css('--s1'), tipf, labelW = 170, rowH = 26, max } = {}) {
+  const W = 620, L = labelW, R = 70, H = rows.length * rowH + 8;
+  const s = svgBox(container, W, H);
+  const m = max || Math.max(...rows.map(r => r.v));
+  rows.forEach((r, i) => {
+    const yy = 4 + i * rowH; const w = Math.max(1, (W - L - R) * r.v / m);
+    el('text', { x: L - 8, y: yy + rowH / 2 + 4, 'text-anchor': 'end' }, s).textContent = r.label;
+    el('rect', { x: L, y: yy + 4, width: w, height: rowH - 10, rx: 2, fill: color(r, i) }, s);
+    const t = el('text', { x: L + w + 6, y: yy + rowH / 2 + 4, class: 'val' }, s); t.textContent = fmtv(r.v);
+    const hit = el('rect', { x: 0, y: yy, width: W, height: rowH, fill: 'transparent' }, s);
+    hit.addEventListener('mousemove', e => showTip(e, tipf ? tipf(r) : `<b>${r.label}</b><br>${fmtv(r.v)}`)); hit.addEventListener('mouseleave', hideTip);
+  });
+}
+
+function table(container, cols, rows, { sortable = true, scroll = false } = {}) {
+  const wrap = document.createElement('div'); if (scroll) wrap.className = 'scroll';
+  const t = document.createElement('table'); const th = document.createElement('thead'); const tb = document.createElement('tbody');
+  let sortCol = -1, asc = true;
+  const render = () => { tb.innerHTML = ''; rows.forEach(r => { const tr = document.createElement('tr'); cols.forEach((c, j) => { const td = document.createElement('td'); td.textContent = c.f ? c.f(r[j]) : r[j]; if (c.l) td.className = 'l'; tr.appendChild(td); }); tb.appendChild(tr); }); };
+  const hr = document.createElement('tr');
+  cols.forEach((c, j) => { const h = document.createElement('th'); h.textContent = c.h; if (c.l) h.className = 'l'; if (sortable) h.onclick = () => { asc = sortCol === j ? !asc : false; sortCol = j; rows.sort((a, b) => (a[j] > b[j] ? 1 : a[j] < b[j] ? -1 : 0) * (asc ? 1 : -1)); render(); }; hr.appendChild(h); });
+  th.appendChild(hr); t.appendChild(th); t.appendChild(tb); wrap.appendChild(t); container.appendChild(wrap); render();
+  return { setRows: r => { rows = r; render(); } };
+}
+
+function card(parent, title, cap) { const c = document.createElement('div'); c.className = 'card'; c.innerHTML = `<h3>${title}</h3>` + (cap ? `<p class="cap">${cap}</p>` : ''); parent.appendChild(c); return c; }
+function legend(parent, items) { const l = document.createElement('div'); l.className = 'legend'; l.innerHTML = items.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join(''); parent.appendChild(l); }
+function tiles(parent, items) { const t = document.createElement('div'); t.className = 'tiles'; t.innerHTML = items.map(([l, v, n]) => `<div class="tile"><div class="l">${l}</div><div class="v">${v}</div>${n ? `<div class="n">${n}</div>` : ''}</div>`).join(''); parent.appendChild(t); return t; }
+function grid(parent) { const g = document.createElement('div'); g.className = 'grid'; parent.appendChild(g); return g; }
+function para(parent, cls, html) { const p = document.createElement('div'); p.className = cls; p.innerHTML = html; parent.appendChild(p); return p; }
+const K = D.kpi;
+const MC = D.monthly_cols; const M = D.monthly.map(r => Object.fromEntries(MC.map((c, i) => [c, r[i]])));
+const REGIONS = D.regions;
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const short = m => { const [y, mo] = m.split('-'); return MON[+mo - 1] + ' ' + y.slice(2); };
+const gbp = v => v == null ? '–' : '£' + Math.round(v).toLocaleString('en-GB');
+const gbpM = v => '£' + (v / 1e6).toFixed(2) + 'm';
+const gbpK = v => '£' + (v / 1e3).toFixed(0) + 'k';
+const fy = m => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? y + 1 : y; };
+const chg = (a, b, d = 1) => { if (!b) return '–'; const v = a / b - 1; return (v >= 0 ? '▲ +' : '▼ ') + (v * 100).toFixed(d) + '% vs FY2010'; };
+const pts = (a, b) => { const v = (a - b) * 100; return (v >= 0 ? '▲ +' : '▼ ') + v.toFixed(1) + ' pts vs FY2010'; };
+
+const PAGES = {
+  'Overview': root => {
+    para(root, 'q', 'Are we growing, and what is driving it? FY2011 (Dec 2010 – Nov 2011) against FY2010.');
+    para(root, 'bar', `<label for="rg">Region</label><select id="rg">${REGIONS.map(s => `<option>${s}</option>`).join('')}</select>`);
+    const tl = document.createElement('div'); root.appendChild(tl);
+    const g = grid(root);
+    const c1 = card(g, 'Net revenue by fiscal month: FY2011 vs FY2010', 'Sep – Nov carries over a third of the year.');
+    const c2 = card(g, 'Monthly net revenue, Dec 2009 – Nov 2011', 'Hover for gross sales, returns and orders.');
+    const draw = () => {
+      const rg = $('#rg').value; const rows = M.filter(r => r.region === rg && fy(r.month) <= 2011);
+      const y = (f, yr) => rows.filter(r => fy(r.month) === yr).reduce((a, r) => a + r[f], 0);
+      const n11 = y('net', 2011), n10 = y('net', 2010), o11 = y('orders', 2011), o10 = y('orders', 2010);
+      const g11 = y('gross', 2011), g10 = y('gross', 2010), u11 = y('units', 2011), u10 = y('units', 2010);
+      const un11 = y('unident_net', 2011), un10 = y('unident_net', 2010);
+      tl.innerHTML = ''; tiles(tl, [
+        ['Net revenue FY2011', gbpM(n11), chg(n11, n10)],
+        ['Orders', fmt.int(o11), chg(o11, o10)],
+        ['Average order value', '£' + (g11 / o11).toFixed(2), chg(g11 / o11, g10 / o10)],
+        ['Units sold (gross)', (u11 / 1e6).toFixed(2) + 'm', chg(u11, u10)],
+        ['Avg selling price', '£' + (g11 / u11).toFixed(2), chg(g11 / u11, g10 / u10)],
+        ['Unidentified revenue', fmt.pct(un11 / n11), pts(un11 / n11, un10 / n10)]]);
+      [c1, c2].forEach(c => c.querySelectorAll('svg,.legend').forEach(n => n.remove()));
+      const fmonths = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+      const val = (yr, mo) => { const key = (mo === 12 ? yr - 1 : yr) + '-' + String(mo).padStart(2, '0'); const r = rows.find(x => x.month === key); return r ? r.net : null; };
+      legend(c1, [['FY2011', css('--s1')], ['FY2010', css('--ctx')]]);
+      lines(c1, fmonths.map(m => MON[m - 1]), [{ name: 'FY2011', color: css('--s1'), values: fmonths.map(m => val(2011, m)) }, { name: 'FY2010', color: css('--ctx'), values: fmonths.map(m => val(2010, m)) }], { yfmt: gbpK });
+      columns(c2, rows.map(r => short(r.month)), [{ name: 'Net revenue', color: css('--s1'), values: rows.map(r => r.net) }], { yfmt: gbpK, labelEvery: 3 });
+      c2.querySelectorAll('rect[fill="transparent"]').forEach((h, i) => { const r = rows[i]; h.addEventListener('mousemove', e => showTip(e, `<b>${short(r.month)}</b><br>Net revenue ${gbp(r.net)}<br>Gross sales ${gbp(r.gross)}<br>Returns ${gbp(r.returns)}<br>Orders ${fmt.int(r.orders)}`)); });
+    };
+    $('#rg').onchange = draw; draw();
+    const g2 = grid(root);
+    const c3 = card(g2, 'Where the gross-sales change came from (FY2011 vs FY2010)', 'Continuing products lost volume. New products made up the gap.');
+    const sgn = new Map(D.pvm.map(([l, v]) => [Math.abs(v), v]));
+    hbars(c3, D.pvm.map(([l, v]) => ({ label: l, v: Math.abs(v), s: v })), { fmtv: v => (sgn.get(v) < 0 ? '−' : '+') + gbpK(v), color: r => r.s < 0 ? css('--s2') : css('--s1'), tipf: r => `<b>${r.label}</b><br>${r.s < 0 ? '−' : '+'}${gbp(Math.abs(r.s))}`, labelW: 200 });
+    para(c3, 'cap', 'Blue adds revenue, orange removes it. Bars show size. Total change in gross sales: ' + gbp(D.pvm.reduce((a, r) => a + r[1], 0)) + '.');
+    const c4 = card(g2, 'Identified vs unidentified net revenue', 'All of the net growth sits in orders with no Customer ID.');
+    const yrs = ['FY2010', 'FY2011'];
+    legend(c4, [['Identified customers', css('--s1')], ['No Customer ID', css('--s2')]]);
+    columns(c4, yrs, [{ name: 'Identified', color: css('--s1'), values: [K.ident10, K.ident11] }, { name: 'No Customer ID', color: css('--s2'), values: [K.net10 - K.ident10, K.net11 - K.ident11] }], { stacked: true, yfmt: v => gbpM(v), h: 240 });
+  },
+  'Products': root => {
+    para(root, 'q', 'Which products carry the business, and which are slipping?');
+    tiles(root, [['Active SKUs FY2011', fmt.int(K.skus11), chg(K.skus11, K.skus10)], ['Top 20% of SKUs share', fmt.pct(K.top20sku11), 'of net revenue'], ['Return rate', fmt.pct(K.ret11), pts(K.ret11, K.ret10)], ['New SKUs revenue', gbpM(D.pvm.find(r => r[0].startsWith('New'))[1]), 'from products first sold in FY2011']]);
+    const g = grid(root);
+    const c1 = card(g, 'Net revenue by product group, FY2011', 'Hover for the change vs FY2010.');
+    legend(c1, [['FY2011', css('--s1')], ['FY2010', css('--ctx')]]);
+    const pg = D.groups.map(r => r[0]);
+    columns(c1, pg.map(s => s.split(' ')[0]), [{ name: 'FY2011', color: css('--s1'), values: D.groups.map(r => r[2]) }, { name: 'FY2010', color: css('--ctx'), values: D.groups.map(r => r[1]) }], { yfmt: gbpK });
+    const c2 = card(g, 'Product group growth, FY2011 vs FY2010', '');
+    const gr = D.groups.map(r => ({ label: r[0], v: Math.abs(r[2] / r[1] - 1), s: r[2] / r[1] - 1 })).sort((a, b) => b.s - a.s);
+    const gs = new Map(gr.map(r => [r.v, r.s]));
+    hbars(c2, gr, { fmtv: v => (gs.get(v) < 0 ? '−' : '+') + (v * 100).toFixed(1) + '%', color: r => r.s < 0 ? css('--s2') : css('--s1'), tipf: r => `<b>${r.label}</b><br>${fmt.spct(r.s, 1)}`, labelW: 180 });
+    para(c2, 'cap', 'Blue = growth, orange = decline.');
+    const c3 = card(root, 'Top 25 products by FY2011 net revenue', 'Click a column to sort. Return rate = returns ÷ gross sales.'); c3.style.marginTop = '12px';
+    table(c3, [{ h: 'Stock code', l: 1 }, { h: 'Product', l: 1 }, { h: 'Group', l: 1 }, { h: 'ABC', l: 1 }, { h: 'FY2011', f: gbp }, { h: 'FY2010', f: gbp }, { h: 'YoY', f: v => fmt.spct(v, 1) }, { h: 'Return rate', f: v => fmt.pct(v, 1) }], D.skus.map(r => [...r]), { scroll: true });
+  },
+  'Markets': root => {
+    para(root, 'q', 'Which markets are strong, weak or fragile? Growth figures always sit next to the number of accounts.');
+    tiles(root, [['UK share of net revenue', fmt.pct(1 - K.intl11), 'FY2011'], ['International revenue', gbpM(K.net11 * K.intl11), chg(K.net11 * K.intl11, K.net10 * K.intl10)], ['Countries with sales', fmt.int(D.countries.filter(r => r[1] > 0).length), 'FY2011']]);
+    const g = grid(root);
+    const c1 = card(g, 'Top international markets, FY2011 net revenue', 'Hover for accounts and the largest account\'s share.');
+    const intl = D.countries.filter(r => r[0] !== 'United Kingdom').slice(0, 12);
+    hbars(c1, intl.map(r => ({ label: r[0], v: r[1], r })), { fmtv: gbpK, color: x => x.r[5] >= 0.5 ? css('--s2') : css('--s1'), tipf: x => `<b>${x.label}</b><br>FY2011 ${gbp(x.r[1])}<br>YoY ${fmt.spct(x.r[3], 1)}<br>${x.r[4]} accounts<br>Largest account: ${fmt.pct(x.r[5], 0)} of revenue` });
+    para(c1, 'cap', 'Orange = one account brings in half or more of the market\'s revenue (a key account, not a market).');
+    const c2 = card(g, 'Net revenue by region', '');
+    legend(c2, [['FY2011', css('--s1')], ['FY2010', css('--ctx')]]);
+    columns(c2, D.region_tot.map(r => r[0]), [{ name: 'FY2011', color: css('--s1'), values: D.region_tot.map(r => r[2]) }, { name: 'FY2010', color: css('--ctx'), values: D.region_tot.map(r => r[1]) }], { yfmt: gbpM, h: 240 });
+    const c3 = card(root, 'Market scorecard', 'Click a column to sort.'); c3.style.marginTop = '12px';
+    table(c3, [{ h: 'Country', l: 1 }, { h: 'FY2011', f: gbp }, { h: 'FY2010', f: gbp }, { h: 'YoY', f: v => fmt.spct(v, 1) }, { h: 'Accounts FY2011', f: fmt.int }, { h: 'Largest account share', f: v => fmt.pct(v, 0) }, { h: 'Region', l: 1 }], D.countries.map(r => [...r]), { scroll: true });
+  },
+  'Customers': root => {
+    para(root, 'q', 'How do customers buy, are we keeping them, and who is slipping away?');
+    tiles(root, [['Active customers FY2011', fmt.int(K.cust11), chg(K.cust11, K.cust10)], ['Repeat customer rate', fmt.pct(K.rep11), pts(K.rep11, K.rep10)], ['Revenue per customer', gbp(K.rpc11), chg(K.rpc11, K.rpc10)], ['Top 10 customers share', fmt.pct(K.top10_11), 'of identified revenue'], ['Quiet in peak season', fmt.int(D.quiet_n), 'accounts, ' + gbpK(D.quiet_value) + ' spent Jun–Aug 2011']]);
+    const g = grid(root);
+    const c1 = card(g, 'Customer segments (all identified customers)', 'Hover for lifetime revenue.');
+    hbars(c1, D.segments.map(r => ({ label: r[0], v: r[1], rev: r[2] })), { fmtv: fmt.int, color: r => r.label.startsWith('At Risk') ? css('--s2') : css('--s1'), tipf: r => `<b>${r.label}</b><br>${fmt.int(r.v)} customers<br>Lifetime net revenue ${gbp(r.rev)}` });
+    const c2 = card(g, 'Share of FY2011 identified revenue by orders per customer', 'Customers with 10+ orders are a small group but bring half the revenue.');
+    legend(c2, [['Share of customers', css('--ctx')], ['Share of revenue', css('--s1')]]);
+    columns(c2, D.freq.map(r => r[0]), [{ name: 'Share of customers', color: css('--ctx'), values: D.freq.map(r => r[1]) }, { name: 'Share of revenue', color: css('--s1'), values: D.freq.map(r => r[2]) }], { yfmt: v => fmt.pct(v, 0), h: 240 });
+    const c3 = card(root, 'Win-back list: accounts that ordered in Jun–Aug 2011 but not in Sep–Nov 2011', 'Top 30 by lifetime net revenue. Click a column to sort.'); c3.style.marginTop = '12px';
+    table(c3, [{ h: 'Customer ID', l: 1 }, { h: 'Country', l: 1 }, { h: 'Lifetime orders', f: fmt.int }, { h: 'Lifetime net revenue', f: gbp }, { h: 'Jun–Aug 2011 spend', f: gbp }, { h: 'Last order', l: 1 }], D.quiet.map(r => [...r]), { scroll: true });
+  },
+  'Insights & Actions': root => {
+    para(root, 'q', 'What should management do next? Ranked by strength of evidence.');
+    D.findings.forEach(([t, b]) => para(root, 'note', `<b>${t}</b>${b}`));
+    const c = card(root, 'Opportunities', ''); c.style.marginBottom = '12px';
+    table(c, [{ h: '#' }, { h: 'Opportunity', l: 1 }, { h: 'Evidence', l: 1 }, { h: 'Size indicator', l: 1 }], D.opps.map(r => [...r]), { sortable: false });
+    para(root, 'note', '<b>What this analysis cannot tell you</b>Profitability (no cost data), market share (no market totals), why customers changed behaviour (no CRM or survey data), or promotion effects (no promotion flags).');
+  }
+};
+
+const tabs = $('#tabs'); const main = $('#main');
+const slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function go(name) {
+  [...tabs.children].forEach(b => b.setAttribute('aria-selected', b.textContent === name));
+  main.innerHTML = ''; PAGES[name](main); try { history.replaceState(null, '', '#' + slug(name)); } catch (e) {}
+}
+Object.keys(PAGES).forEach(n => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('role', 'tab'); b.onclick = () => go(n); tabs.appendChild(b); });
+const fromHash = () => Object.keys(PAGES).find(n => slug(n) === location.hash.slice(1)) || 'Overview';
+go(fromHash()); addEventListener('hashchange', () => go(fromHash()));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => go([...tabs.children].find(b => b.getAttribute('aria-selected') === 'true').textContent));
+</script>
+</body>
+</html>
